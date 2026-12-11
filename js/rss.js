@@ -10,19 +10,41 @@ var rssSources = [
 var currentRssIndex = 0;
 var currentRssItemIndex = 0;
 var apiKey = 'iaizwlvnlvypvn1qcjnossrguhsckfdsxlqppbur'; // 替换为你的API密钥
-var lastUpdateTimes = {}; // 记录每个RSS源的最后更新时间
+var rssCache = {};
+var rssPending = {};
+var rssClosed = false;
+
+async function getRssData(url) {
+  var cached = rssCache[url];
+  if (!cached) {
+    try {
+      cached = JSON.parse(localStorage.getItem('rss:' + url));
+      if (cached && Array.isArray(cached.data.items)) rssCache[url] = cached;
+      else cached = null;
+    } catch (error) { cached = null; }
+  }
+  if (cached && Date.now() - cached.time < 3600000) return cached.data;
+  if (rssPending[url]) return rssPending[url];
+  rssPending[url] = window.pageResources.fetchJSON(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&api_key=${apiKey}`, 5000)
+    .then(data => {
+      if (!Array.isArray(data.items) || !data.items.length) throw new Error('Empty RSS');
+      rssCache[url] = { time: Date.now(), data: data };
+      try { localStorage.setItem('rss:' + url, JSON.stringify(rssCache[url])); } catch (error) {}
+      return data;
+    }).catch(error => {
+      if (cached) return cached.data;
+      throw error;
+    }).finally(() => { delete rssPending[url]; });
+  return rssPending[url];
+}
 
 function fetchRssItems(url) {
-  fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&api_key=${apiKey}`)
-    .then(response => {
-      if (!response.ok) throw new Error('Network response was not ok');
-      return response.json();
-    })
+  getRssData(url)
     .then(data => {
       rssItem.innerHTML = ''; // 清空之前的RSS项
 
       if (data.items && data.items.length > 0) {
-        var item = data.items[currentRssItemIndex];
+        var item = data.items[currentRssItemIndex % data.items.length];
         var pubDate = new Date(item.pubDate);
         var formattedDate = pubDate.toLocaleDateString();
 
@@ -66,6 +88,7 @@ function fetchRssItems(url) {
         }
 
         rssItem.appendChild(rssLink);
+        if (!rssClosed) rssContainer.classList.add('open');
 
         currentRssItemIndex = (currentRssItemIndex + 1) % data.items.length;
         if (currentRssItemIndex === 0) {
@@ -82,49 +105,23 @@ function fetchRssItems(url) {
 }
 
 function showError() {
-  rssItem.innerHTML = '<p>错误！请检查您的RSS源或Api-key配置是否正确！</p>';
+  if (!rssItem.children.length) rssContainer.classList.remove('open');
 }
 
-// 获取并解析所有RSS信息源的数据
-rssSources.forEach(source => {
-  fetchRssItems(source);
-});
+function updateRss() {
+  if (rssClosed || document.hidden || window.innerWidth < 600) return;
+  fetchRssItems(rssSources[currentRssIndex]);
+  currentRssIndex = (currentRssIndex + 1) % rssSources.length;
+}
 
-// 页面载入后延迟2秒后弹出效果
-setTimeout(function() {
-  rssContainer.classList.add('open');
-}, 2000);
+setTimeout(updateRss, 4000);
 
 // 点击关闭按钮后隐藏容器
 var closeButton = document.getElementById('close-button');
 closeButton.addEventListener('click', function() {
+  rssClosed = true;
   rssContainer.style.display = 'none';
 });
 
 // 每隔8秒变换一次信息
-setInterval(function() {
-  fetchRssItems(rssSources[currentRssIndex]);
-  currentRssIndex = (currentRssIndex + 1) % rssSources.length;
-}, 8000);
-
-// 定时检查RSS源是否有更新
-setInterval(function() {
-  rssSources.forEach(source => {
-    fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source)}&api_key=${apiKey}`)
-      .then(response => {
-        if (!response.ok) throw new Error('Network response was not ok');
-        return response.json();
-      })
-      .then(data => {
-        var latestItem = data.items[0];
-        var pubDate = new Date(latestItem.pubDate);
-        if (!lastUpdateTimes[source] || pubDate > lastUpdateTimes[source]) {
-          fetchRssItems(source);
-          lastUpdateTimes[source] = pubDate;
-        }
-      })
-      .catch(error => {
-        console.error('Update check error:', error);
-      });
-  });
-}, 3600000);
+setInterval(updateRss, 8000);

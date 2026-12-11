@@ -26,11 +26,12 @@
     <script src="./js/Right.js" defer></script>
     <link rel="stylesheet" href="./css/waline.css" media="print" onload="this.media='all'">
 	<link rel="stylesheet" href="./css/friendlink.css" media="print" onload="this.media='all'">
-    <script src="./moyu/ics_parser.mjs" defer></script>
+    <script src="./moyu/ics_parser.mjs" type="module" async></script>
+    <script src="js/loading.js" async></script>
 	<!-- 添加Service Worker -->
     <script>
         if ('serviceWorker' in navigator) {
-          window.addEventListener('load', function() {
+          window.addEventListener('DOMContentLoaded', function() {
             navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' })
             .catch(console.error);
           });
@@ -138,7 +139,6 @@
 		</div>
 	 <!--音乐-->
      <link rel="stylesheet" href="./css/home-APlayer.min.css">  
-     <script src="./js/APlayer.min.js"></script>
      <script>
 		(function () {
 			var apis = [
@@ -175,10 +175,14 @@
 			}
 
 			function loadMeting() {
-				var script = document.createElement('script');
-				script.src = './js/Meting.min.js';
-				script.defer = true;
-				document.head.appendChild(script);
+				var player = document.createElement('script');
+				player.src = './js/APlayer.min.js';
+				player.onload = function () {
+					var script = document.createElement('script');
+					script.src = './js/Meting.min.js';
+					document.head.appendChild(script);
+				};
+				document.head.appendChild(player);
 			}
 
 			(async function () {
@@ -266,7 +270,7 @@
 						<class="title">《我的B站收藏夹视频》
 							<hr class="dashed">
 					</div>
-                    <iframe data-src="https://www.noisework.cn/e/bili/index.html?id=3271958393" loading="lazy" frameborder="0"></iframe>
+                    <iframe src="./e/bili/index.html?id=3271958393" loading="lazy" title="NOISE B站播放器" frameborder="0"></iframe>
 				</ul>
 			</div>
 			<!-- B站收藏结束-->
@@ -369,7 +373,7 @@
 					<div class="container">
 						<span id="hitokoto">正在获取中...</span>
 					</div>
-					<script src="https://v1.hitokoto.cn/?encode=js&select=%23hitokoto" defer></script>
+					<script src="https://v1.hitokoto.cn/?encode=js&select=%23hitokoto" async></script>
 				</ul>
 			</div>
 			<!-- 随机一言结束-->
@@ -1019,13 +1023,6 @@
 					});
 			});
 
-			// 延迟加载B站iframe
-			idleCallback(function() {
-				var bilibiliIframe = document.querySelector('#bilibiliContainer iframe');
-				if (bilibiliIframe && bilibiliIframe.dataset.src) {
-					bilibiliIframe.src = bilibiliIframe.dataset.src;
-				}
-			});
 		});
 	</script>
 		</script>
@@ -1159,8 +1156,10 @@
 				webpushr('setup', { 'key': 'BD99F5j0E1eQHxPwSdt7LLoy_2AEUSnGxp8e3bFda-PcYZgi42VNFIucsXAbIVsjdrNr8ueyB6wK6G9MbMIIxMU' });</script>
 			<!-- 结束 WebPushr 跟踪代码 -->		
 </div>
-<script src="https://www.noisevip.cn/super-agent-embed.js" defer></script>
+<script src="https://www.noisevip.cn/super-agent-embed.js" async onload="initVipAgent()"></script>
 <script>
+function initVipAgent() {
+  if (!window.VipSuperAgent) return;
   window.VipSuperAgent.init({
     apiBase: "https://www.noisevip.cn",
     title: "Noise宝藏阁",
@@ -1169,38 +1168,15 @@
     primaryColor: "#f97316",
     anchorSelector: ".scroll-top-btn"
   });
+}
+initVipAgent();
 </script>
 </body>
 <!-- 引入评论 -->		
-<script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
-    init({
-      el: '#waline',
-	  reaction: 'true', 
-      serverURL: 'https://ment.noisework.cn',
-	  meta: ['nick','mail','link'],
-      requiredMeta: ['mail','nick'],
-      pageview: true,
-      search: false,
-      wordLimit: 200,
-      pageSize: 5,
-      avatar: 'monsterid',
-	  emoji: [
-             'https://unpkg.com/@waline/emojis@1.2.0/tieba',
-         ],
-         //禁止图片上传按钮
-         imageUploader: false,
-         //不显示版权标志
-         copyright: false,
-         // 禁用订阅功能（后端未配置SMTP邮件通知）
-         subscribe: false,
-     });
-  </script>
+<script src="js/waline-init.js" async></script>
 <script src="./js/home-script.js" defer> </script>
-<script charset="UTF-8" id="LA_COLLECT" src="//sdk.51.la/js-sdk-pro.min.js" defer></script>
-<script>LA.init({ id: "KFqltKSkJgQTGD9l", ck: "KFqltKSkJgQTGD9l" })</script>
+<script charset="UTF-8" id="LA_COLLECT" src="//sdk.51.la/js-sdk-pro.min.js" async onload="if(window.LA) LA.init({ id: 'KFqltKSkJgQTGD9l', ck: 'KFqltKSkJgQTGD9l' })"></script>
 <script src="js/home-rss.js" defer></script>
-<script src="js/loading.js" defer></script>
 <script src="js/sound.js" defer></script>
 <script>
 	if (!/Android|webOS|iPhone|iPod|BlackBerry|iPad|Windows Phone/i.test(navigator.userAgent)) {

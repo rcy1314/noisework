@@ -12,9 +12,12 @@ const apiEndpoints = {
   v2ex: '/v2ex',
   hellogithub: '/hellogithub'
 };
+const pendingHotlists = new Set();
 
 // 使用 fetch API 从不同的API端点请求数据
 function fetchData(target) {
+  if (pendingHotlists.has(target)) return;
+  pendingHotlists.add(target);
   const updateTimeElement = document.getElementById(target).querySelector('.update-time');
   updateTimeElement.textContent = '数据更新时间: 加载中...';
 
@@ -22,18 +25,13 @@ function fetchData(target) {
   let currentEndpointIndex = 0; // 默认使用第一个API
 
   const fetchFromEndpoint = (url) => {
-    fetch(url)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-      })
+    window.pageResources.fetchJSON(url, 4000)
       .then(data => {
-        console.log('Data received from', url, data);
+        if (!Array.isArray(data.data)) throw new Error('Invalid hotlist');
         loadData(data.data, target);
         updateTimeElement.textContent = `数据更新时间: ${new Date().toLocaleString()}`;
         saveDataToLocalStorage(target, data.data); // 保存数据到本地存储
+        pendingHotlists.delete(target);
       })
       .catch(error => {
         console.error('Error fetching data from', url, error);
@@ -41,11 +39,10 @@ function fetchData(target) {
         if (currentEndpointIndex < primaryEndpoints.length) {
           fetchFromEndpoint(`${primaryEndpoints[currentEndpointIndex]}${endpointPath}`);
         } else {
-          updateTimeElement.textContent = `数据更新时间: 错误`;
+          pendingHotlists.delete(target);
           const list = document.getElementById(target + '-list');
-          const li = document.createElement('li');
-          li.textContent = `Error: ${error.message}`;
-          list.appendChild(li);
+          updateTimeElement.textContent = list.children.length
+            ? '网络较慢，显示上次内容' : '暂时无法加载，点击刷新重试';
         }
       });
   };
@@ -75,17 +72,22 @@ function loadData(data, target) {
 }
 
 function saveDataToLocalStorage(target, data) {
-  localStorage.setItem(target, JSON.stringify(data));
+  try {
+    localStorage.setItem(target, JSON.stringify(data));
+  } catch (error) {}
 }
 
 function loadFromLocalStorage(target) {
-  const storedData = localStorage.getItem(target);
-  if (storedData) {
-    const data = JSON.parse(storedData);
-    const updateTimeElement = document.getElementById(target).querySelector('.update-time');
-    updateTimeElement.textContent = `数据更新时间: ${new Date().toLocaleString()}`;
-    loadData(data, target);
-  }
+  try {
+    const storedData = localStorage.getItem(target);
+    if (storedData) {
+      const data = JSON.parse(storedData);
+      if (!Array.isArray(data)) return;
+      const updateTimeElement = document.getElementById(target).querySelector('.update-time');
+      updateTimeElement.textContent = '已载入上次内容';
+      loadData(data, target);
+    }
+  } catch (error) {}
 }
 
 function refreshData(target) {
@@ -97,12 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const targets = Object.keys(apiEndpoints);
   targets.forEach(target => {
     loadFromLocalStorage(target);
-    // 初始加载数据
-    fetchData(target);
+    window.pageResources.whenVisible(document.getElementById(target), () => fetchData(target));
   });
 });
-
-// 每小时自动刷新页面
-setInterval(() => {
-  location.reload();
-}, 3600000); // 3600000 毫秒 = 1 小时

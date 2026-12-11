@@ -1,5 +1,6 @@
 (function () {
   var startedAt = performance.now();
+  var shown = false;
 
   function showWelcome() {
     var message = document.getElementById('welcome-message');
@@ -14,11 +15,10 @@
   }
 
   function showPage() {
+    if (shown) return;
     var spinnerContainer = document.getElementById('spinner-container');
-    if (!spinnerContainer) {
-      showWelcome();
-      return;
-    }
+    if (!spinnerContainer) return;
+    shown = true;
     setTimeout(function () {
       spinnerContainer.classList.add('is-leaving');
       setTimeout(function () {
@@ -30,6 +30,10 @@
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showPage, { once: true });
+    var fallback = setInterval(function () {
+      if (performance.now() - startedAt >= 1500) showPage();
+      if (shown) clearInterval(fallback);
+    }, 100);
   } else {
     showPage();
   }

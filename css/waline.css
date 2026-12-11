@@ -46,6 +46,21 @@
     height: 100%; 
 }
 
+#music-load {
+    padding: 8px 16px;
+    border: 1px solid #666;
+    border-radius: 8px;
+    background: #252525;
+    color: #eee;
+    cursor: pointer;
+}
+
+#music-status {
+    color: #ccc;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
 
 [data-waline] {
     font-size: var(--waline-font-size);
