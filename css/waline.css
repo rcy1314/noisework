@@ -55,13 +55,6 @@
     cursor: pointer;
 }
 
-#music-status {
-    color: #ccc;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-
 [data-waline] {
     font-size: var(--waline-font-size);
     text-align: start

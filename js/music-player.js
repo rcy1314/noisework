@@ -1,7 +1,6 @@
 (function () {
   const root = document.getElementById('music-player');
   const button = document.getElementById('music-load');
-  const status = document.getElementById('music-status');
   let pending = false;
   let loaded = false;
   let playerScript;
@@ -44,7 +43,7 @@
     if (pending || loaded) return;
     pending = true;
     button.disabled = true;
-    status.textContent = '正在加载音乐…';
+    button.textContent = '正在加载音乐…';
     try {
       let tracks;
       const endpoints = ['https://api.i-meto.com/meting/api', 'https://api.injahow.cn/meting/'];
@@ -72,10 +71,8 @@
       });
       loaded = true;
       button.hidden = true;
-      status.textContent = '';
     } catch (error) {
-      status.textContent = '音乐暂时无法连接，可以稍后重试。';
-      button.textContent = '重新加载音乐';
+      button.textContent = '音乐暂时无法连接，点击重试';
     } finally {
       pending = false;
       button.disabled = false;

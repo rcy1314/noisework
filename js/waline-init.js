@@ -1,6 +1,8 @@
 (function () {
   const root = document.getElementById('waline');
   if (!root) return;
+  const threadPaths = { '/index.html': '/', '/index': '/', '/home': '/home.html' };
+  const threadPath = threadPaths[location.pathname] || location.pathname;
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   root.before(status);
@@ -54,7 +56,7 @@
       init({
         el: root,
         serverURL: 'https://ment.noisework.cn',
-        path: location.pathname === '/index.html' ? '/' : location.pathname,
+        path: threadPath,
         reaction: false,
         meta: ['nick', 'mail', 'link'],
         requiredMeta: ['mail', 'nick'],

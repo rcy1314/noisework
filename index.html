@@ -503,8 +503,7 @@
                     <h2 class="chtitle"><span>音乐</span>赏析</span></h2>
                     <script src="js/music-player.js" defer></script>
                     <div id="music-player">
-                        <button type="button" id="music-load">加载音乐</button>
-                        <div id="music-status" role="status"></div>
+                        <button type="button" id="music-load" aria-live="polite">加载音乐</button>
                         <div id="music-audio"></div>
                     </div>
                 </div>
@@ -746,7 +745,7 @@
         });
     </script>
     <!-- 引入评论 -->		
-    <script src="js/waline-init.js" async></script>
+    <script src="js/waline-init.js?v=2" async></script>
     <!--聊天室-->  
     <script>
         window['CboxReady'] = function (Cbox) {

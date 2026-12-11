@@ -1,4 +1,4 @@
-const VERSION = 'nw-sw-v11';
+const VERSION = 'nw-sw-v12';
 const CACHE = `${VERSION}-pages`;
 const SHELL = ['/', '/css/main.css', '/css/loading.css', '/js/loading.js'];
 
