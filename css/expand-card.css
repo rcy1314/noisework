@@ -20,9 +20,11 @@ body {
   padding-left: 52vw;
   box-sizing: border-box;
   z-index: 100;
+  pointer-events: none;
 }
 
 .expand-card-stack {
+  pointer-events: auto;
   position: relative;
   width: 480px;
   height: 120px;
@@ -161,6 +163,7 @@ body {
   50% { border-color: #333 }
 }
 #expand-content {
+  pointer-events: auto;
   width: 500px;
   margin: 0;
   margin-top: 3px;

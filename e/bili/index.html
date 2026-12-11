@@ -32,7 +32,7 @@
             background: transparent;
         }
 
-        /* 等宽侧框让 16:9 画面保持居中；右侧按钮不跟着机身变宽。 */
+        /* 等宽侧框让 16:9 画面保持居中。 */
         .tv-cabinet {
             position: relative;
             display: grid;
@@ -241,7 +241,7 @@
             grid-column: 3;
             grid-row: 1;
             justify-self: center;
-            width: min(100% - 8px, 60px);
+            width: calc(100% - 10px);
             flex-direction: column;
             align-items: stretch;
             justify-content: center;
@@ -349,8 +349,8 @@
         }
 
         .tv-speaker {
-            flex: 0 1 clamp(8px, 10cqh, 24px);
-            width: 70%;
+            flex: 1 1 clamp(8px, 10cqh, 24px);
+            width: 86%;
             min-height: 6px;
             margin-inline: auto;
             border-radius: 4px;
@@ -435,14 +435,14 @@
         html[data-ndh-palette="violet"] { --tv-paper: #c5bcda; --tv-accent: #c5afe5; }
         html[data-ndh-palette] body.tv-night { background: #151515; }
         html[data-ndh-palette] body.tv-night .tv-cabinet {
-            border-color: #666;
-            background: linear-gradient(145deg, #484848, #303030 52%, #222);
-            box-shadow: inset 0 2px 2px #777, inset 0 -4px 6px #171717;
+            border-color: #3c3c3c;
+            background: linear-gradient(145deg, #292929, #1e1e1e 52%, #151515);
+            box-shadow: inset 0 1px 1px #ffffff26, inset 0 -4px 6px #0c0c0c;
         }
         html[data-ndh-palette] body.tv-night .tv-left-panel {
-            border-color: #222;
-            background: linear-gradient(150deg, #3d3d3d, #292929);
-            box-shadow: inset 0 1px #666, 0 2px 3px #151515;
+            border-color: #3c3c3c;
+            background: linear-gradient(150deg, #252525, #191919);
+            box-shadow: inset 0 1px #ffffff18, 0 2px 3px #0c0c0c;
         }
         html[data-ndh-palette] body.tv-night .tv-nameplate {
             background: var(--tv-paper);
@@ -451,27 +451,31 @@
         }
         html[data-ndh-palette] body.tv-night .tv-left-grille {
             border-color: #222;
-            background: radial-gradient(circle, #121212 1px, transparent 1.5px) 0 0 / 5px 5px, #3b3b3b;
+            background: radial-gradient(circle, #090909 1px, transparent 1.5px) 0 0 / 5px 5px, #292929;
             box-shadow: inset 0 2px 4px #171717;
         }
         html[data-ndh-palette] body.tv-night .tv-panel-trim { background: linear-gradient(90deg, #666, #bbb 50%, #666); }
-        html[data-ndh-palette] body.tv-night .tv-screen { box-shadow: 0 0 0 3px #171717, 0 1px 0 4px #777, inset 0 0 0 1px #000; }
+        html[data-ndh-palette] body.tv-night .tv-screen { box-shadow: 0 0 0 3px #0c0c0c, 0 1px 0 4px #505050, inset 0 0 0 1px #000; }
         html[data-ndh-palette] body.tv-night .tv-controls {
             border-color: #424242;
-            background: linear-gradient(160deg, #5b5b5b, #393939);
-            box-shadow: inset 0 1px #888, 0 2px 0 #242424;
+            background: linear-gradient(160deg, #303030, #1b1b1b);
+            box-shadow: inset 0 1px #ffffff26, 0 2px 0 #111;
         }
         html[data-ndh-palette] body.tv-night .tv-label { color: #eee; }
         html[data-ndh-palette] body.tv-night .control-button {
-            border-color: #222;
-            background: linear-gradient(#444, #292929);
+            border-color: #555;
+            background: linear-gradient(#393939, #242424);
             color: #eee;
-            box-shadow: inset 0 1px #737373, 0 2px 0 #272727;
+            box-shadow: inset 0 1px #ffffff26, 0 2px 0 #111;
         }
         html[data-ndh-palette] body.tv-night .control-button:hover { background: #515151; }
         html[data-ndh-palette] body.tv-night .control-button:focus-visible { outline-color: var(--tv-accent); }
         html[data-ndh-palette] body.tv-night .power-button { color: var(--tv-accent); }
-        html[data-ndh-palette] body.tv-night .tv-speaker { background: repeating-linear-gradient(to bottom, #222 0 2px, transparent 2px 4px); }
+        html[data-ndh-palette] body.tv-night .tv-speaker {
+            border: 1px solid #5b5b5b;
+            background: repeating-linear-gradient(to bottom, #686868 0 1px, #121212 1px 4px, #3b3b3b 4px 5px);
+            box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff1a;
+        }
 
         @supports not (width: 1cqw) {
             .tv-screen { width: min(68vw, 155vh); }

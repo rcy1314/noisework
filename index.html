@@ -22,17 +22,17 @@
     <link rel="stylesheet" type="text/css" href="css/terminal.css">
     <link rel="stylesheet" href="css/fira_code.css">
     <script src="js/jquery.min.js" defer></script>
-    <script src="js/layer.js" defer></script>
+    <script src="js/loading.js" defer></script>
     <script src="js/parallax.min.js" defer></script>
     <link rel="stylesheet" href="css/flotext.css" media="print" onload="this.media='all'">
     <script src="js/flotext.js" defer></script>
     <link rel="stylesheet" type="text/css" href="./css/loading.css"> 
-    <link rel="stylesheet" href="css/tab.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/tab.css">
     <link rel="stylesheet" href="css/AD.css" media="print" onload="this.media='all'">
     <!--  <link rel="stylesheet" href="css/Text.css">-->
     <link rel="stylesheet" href="css/rss.css" media="print" onload="this.media='all'">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/Right.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/Right.css">
     <script src="js/Right.js" defer></script>
     <link rel="stylesheet" href="./css/waline.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="./css/friendlink.css" media="print" onload="this.media='all'">
@@ -49,20 +49,13 @@
             }
         }
 
-        function whenDepsReady(cb){
-          if (window.Parallax && window.jQuery) { cb(); return; }
-          setTimeout(function(){ whenDepsReady(cb); }, 30);
-        }
-
-        (function(){
+        document.addEventListener('DOMContentLoaded', function(){
           const hasAcceleration = hasWebGL();
-          whenDepsReady(function(){
-            var script = document.createElement('script');
-            script.src = hasAcceleration ? 'js/main.js' : 'js/lowmain.js';
-            script.defer = true;
-            document.head.appendChild(script);
-          });
-        })();
+          var script = document.createElement('script');
+          script.src = hasAcceleration && window.Parallax && window.jQuery && window.NodeCursor
+            ? 'js/main.js' : 'js/lowmain.js';
+          document.head.appendChild(script);
+        }, { once: true });
     </script>
 </head>
 <body>
@@ -135,37 +128,26 @@
     <div id="spinner-container">
         <div class="spinner"></div>
     </div>
+    <div id="welcome-message" role="status" aria-live="polite" hidden></div>
      <!-- 底层背景 -->
     <div id="low-bg"></div>
     <!-- 添加Service Worker -->
     <script>
-     // 延迟注册Service Worker
     if ('serviceWorker' in navigator) {
-    setTimeout(function() {
-        navigator.serviceWorker.register('service-worker.js', {
-            scope: '/',
-            updateViaCache: 'none'
-        }).catch(console.error);
-    }, 2000);
-}
-        // 延迟到页面加载完成后再注册 Service Worker
-        /*if ('serviceWorker' in navigator) {
-          window.addEventListener('load', function() {
-            navigator.serviceWorker.register('/service-worker.js').then(function(registration) {
-              registration.onupdatefound = function() {
-                var installingWorker = registration.installing;
-                installingWorker.onstatechange = function() {
-                  if (installingWorker.state === 'installed') {
-                    if (navigator.serviceWorker.controller) {
-                      // 有新内容，自动刷新页面
-                      window.location.reload();
-                    }
-                  }
-                };
-              };
-            });
-          });
-        }*/
+        window.addEventListener('load', function() {
+            var register = function() {
+                navigator.serviceWorker.register('service-worker.js', {
+                    scope: '/',
+                    updateViaCache: 'none'
+                }).catch(console.error);
+            };
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(register, { timeout: 5000 });
+            } else {
+                setTimeout(register, 2000);
+            }
+        }, { once: true });
+    }
     </script>
     <div class="node" id="node"></div>
     <div class="cursor" id="cursor"></div>
@@ -674,6 +656,10 @@
                     <div class="work">
                         <h2 class="chtitle"><span>留言</span>评论</span></h2>
                         <div class="rommentindex">
+                            <div id="comments-status" class="comments-status" role="status" aria-live="polite">
+                                <span id="comments-status-text">滚动到这里即可加载留言。</span>
+                                <button id="comments-retry" type="button">加载留言</button>
+                            </div>
                             <div id="waline"></div>
                         </div>
                         <div class="menu-box">
@@ -765,12 +751,11 @@
                              }
                          }, window.note.loadingTimeout);
                          
-                         marked.setOptions({
-                             breaks: true,
-                             gfm: true,
-                         }); 
+                         document.addEventListener('DOMContentLoaded', function() {
+                             marked.setOptions({ breaks: true, gfm: true });
+                         }, { once: true });
                      </script>
-                     <script src="./js/note.js"></script>
+                     <script src="./js/note.js" defer></script>
                 <!--向下滑动监听-->
                     <script>
                         window.addEventListener('DOMContentLoaded', (event) => {
@@ -832,28 +817,7 @@
         });
     </script>
     <!-- 引入评论 -->		
-    <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
-    init({
-      el: '#waline',
-      reaction: 'true', 
-      serverURL: 'https://ment.noisework.cn',
-	  meta: ['nick','mail','link'],
-      requiredMeta: ['mail','nick'],
-      pageview: true,
-      search: false,
-      wordLimit: 200,
-      pageSize: 5,
-      avatar: 'monsterid',
-	  emoji: [
-             'https://unpkg.com/@waline/emojis@1.2.0/tieba',
-         ],
-         //禁止图片上传按钮
-         imageUploader: false,
-         //不显示版权标志
-         copyright: false,
-     });
-  </script>
+    <script src="js/comments.js" defer></script>
     <!--聊天室-->  
     <script>
         window['CboxReady'] = function (Cbox) {
@@ -865,15 +829,14 @@
     <script src="./js/emb.js" async></script>
     <script src="js/nodecursor-jquery.js" defer></script>
     <script src="js/terminal.js" defer></script>
-    <script src="js/loading.js" defer></script>
     <script src="js/tab.js" defer></script>
     <script src="js/AD.js" defer></script>
     <!--  <script src="js/Text.js"></script> -->  
     <script src="js/rss.js" defer></script>
     <script src="js/sound.js" defer></script>
     
-    <script src="js/hotindex.js"></script>
-    <script src="js/clock.js"></script>
+    <script src="js/hotindex.js" defer></script>
+    <script src="js/clock.js" defer></script>
      <script>
         if (!/Android|webOS|iPhone|iPod|BlackBerry|iPad|Windows Phone/i.test(navigator.userAgent)) {
           var script = document.createElement('script');
@@ -883,29 +846,4 @@
         }
       </script>
 </body>
- <!-- 弹窗信息提醒代码开始 -->
- <script>
-    window.addEventListener('load', function() {
-        var currentTime = new Date().getHours();
-        var greeting;
-        if (currentTime < 5) {
-            greeting = "凌晨好！";
-        } else if (currentTime < 8) {
-            greeting = "早上好！";
-        } else if (currentTime < 11) {
-            greeting = "上午好！";
-        } else if (currentTime < 13) {
-            greeting = "中午好！";
-        } else if (currentTime < 18) {
-            greeting = "下午好！";
-        } else if (currentTime < 19) {
-            greeting = "傍晚好！";
-        } else if (currentTime < 24) {
-            greeting = "晚上好！";
-        }
-     
-		layer.msg(greeting + "👏欢迎你的访问！");
-    });
-    </script>
-    <!-- 弹窗信息提醒代码结束 -->
 </html>

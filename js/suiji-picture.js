@@ -63,15 +63,12 @@ var foregroundUrls = [
     // 这里添加随机前景人物图-添加更多图片URL.
 ];
 
-var shownBackgrounds = [];
-var shownForegrounds = [];
+var shownBackgrounds = [backgroundUrls[0]];
+var shownForegrounds = [foregroundUrls[0]];
 
 function changeBackground() {
     var randomBackgroundIndex = getRandomIndex(backgroundUrls, shownBackgrounds);
     var randomForegroundIndex = getRandomIndex(foregroundUrls, shownForegrounds);
-
-    var backgroundElement = document.getElementById('background');
-    var foregroundElement = document.getElementById('bg');
 
     preloadAndChangeImage(
         'background',
@@ -116,18 +113,23 @@ function preloadAndChangeImage(elementId, imageUrl, shownImages) {
     var img = new Image();
     var element = document.getElementById(elementId);
   
-    // 显示加载动画
-    element.classList.add('loading');
+    if (!element) return;
+    element.dataset.pendingImage = imageUrl;
+    element.setAttribute('aria-busy', 'true');
   
     img.onload = function() {
+      if (element.dataset.pendingImage !== imageUrl) return;
       // 当图片加载完成后，切换图片并移除加载动画
       element.style.backgroundImage = 'url(' + imageUrl + ')';
-      element.classList.remove('loading');
+      element.removeAttribute('aria-busy');
+      delete element.dataset.pendingImage;
       shownImages.push(imageUrl);
+    };
+    img.onerror = function() {
+      if (element.dataset.pendingImage !== imageUrl) return;
+      element.removeAttribute('aria-busy');
+      delete element.dataset.pendingImage;
     };
   
     img.src = imageUrl; // 开始加载图片
   }
-  
-  // 初始化背景和前景图
-  changeBackground();

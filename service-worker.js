@@ -1,4 +1,4 @@
-const VERSION = 'nw-sw-v3';
+const VERSION = 'nw-sw-v7';
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -10,7 +10,11 @@ const STATIC_ASSETS = [
   '/css/terminal.css',
   '/css/fira_code.css',
   '/js/jquery.min.js',
-  '/js/layer.js',
+  '/js/loading.js',
+  '/css/loading.css',
+  '/css/expand-card.css',
+  '/js/comments.js',
+  '/css/waline.css',
   '/js/sound.js',
   '/js/AD.js',
   '/js/rss.js',
@@ -39,9 +43,9 @@ const RUNTIME_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then((cache) => cache.addAll(STATIC_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => caches.open(RUNTIME_CACHE))
-      .then((cache) => cache.addAll(RUNTIME_ASSETS))
+      .then((cache) => cache.addAll(RUNTIME_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
