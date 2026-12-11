@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, {root: null, threshold: 0.15});
         io.observe(noteRoot);
     } else {
-        loadInitialContent();
+        setTimeout(loadInitialContent, 1000);
     }
     
     function handleSearch() {
@@ -440,13 +440,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
         buildImageGrids(description);
 
-        // 初始化图片灯箱效果
+        // 初始化图片灯箱效果；未加载 medium-zoom 时保留原生图片体验
         const zoomImages = description.querySelectorAll('.zoom-image');
-        mediumZoom(zoomImages, {
-            margin: 24,
-            background: 'rgba(0, 0, 0, 0.9)',
-            scrollOffset: 0,
-        });
+        if (typeof mediumZoom === 'function') {
+            mediumZoom(zoomImages, {
+                margin: 24,
+                background: 'rgba(0, 0, 0, 0.9)',
+                scrollOffset: 0,
+            });
+        }
 
         // 添加渐变遮罩
         const contentMask = document.createElement('div');

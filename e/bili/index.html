@@ -4,377 +4,1114 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NOISE-B站播放器</title>
+    <link rel="preconnect" href="https://player.bilibili.com" crossorigin>
     <style>
         html,
         body {
             margin: 0;
             padding: 0;
-            overflow: hidden;
+            width: 100%;
             height: 100%;
+            overflow: hidden;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
         }
 
         body {
+            background: #1b1614;
+            font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        /* 嵌入首页时背景透明：机身圆角外直接露出页面，不再围出一圈深色外框 */
+        html.is-embedded,
+        html.is-embedded body {
             background: transparent;
         }
 
-        iframe {
+        /* 等宽侧框让 16:9 画面保持居中；右侧按钮不跟着机身变宽。 */
+        .tv-cabinet {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: stretch;
             width: 100%;
             height: 100%;
-            border: none;
+            padding: clamp(4px, 1.5vw, 9px);
+            border: 2px solid #39291f;
+            border-radius: clamp(12px, 3.6vw, 18px);
+            background:
+                repeating-linear-gradient(4deg, transparent 0 4px, #341d1010 4px 5px, transparent 5px 9px),
+                linear-gradient(145deg, #ae7b52, #765136 52%, #503525);
+            box-shadow: inset 0 2px 2px #e9b484, inset 0 -4px 6px #472b1e;
+            container-type: size;
+        }
+
+        .tv-left-panel {
+            grid-area: 1 / 1;
+            place-self: center;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            gap: clamp(3px, 3cqh, 9px);
+            width: min(100% - 10px, 108px);
+            height: min(88%, 230px);
+            padding: clamp(3px, 1cqw, 8px);
+            border: 1px solid #4d3426;
+            border-radius: clamp(6px, 1.6cqw, 11px);
+            background: linear-gradient(150deg, #79503a, #513629);
+            box-shadow: inset 0 1px #ae805e, 0 2px 3px #35241880;
+        }
+
+        .tv-nameplate {
+            padding: 3px 1px;
+            border-radius: 3px;
+            background: linear-gradient(160deg, #ebd1a3, #ae8551);
+            color: #312219;
+            font-size: clamp(6px, 1.4cqw, 11px);
+            font-weight: 900;
+            letter-spacing: .08em;
+            line-height: 1;
+            text-align: center;
+            box-shadow: inset 0 1px #fff2d1, 0 1px 2px #23150c;
+        }
+
+        .tv-left-grille {
+            border: 1px solid #352419;
+            border-radius: 5px;
+            background:
+                radial-gradient(circle, #261a14 1px, transparent 1.5px) 0 0 / 5px 5px,
+                linear-gradient(#705640, #513a2a);
+            box-shadow: inset 0 2px 4px #281810aa;
+        }
+
+        .tv-panel-trim {
+            width: 70%;
+            height: 2px;
+            justify-self: center;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #8c623a, #dfbc82 50%, #8c623a);
+        }
+
+        .tv-screen {
+            --side: clamp(34px, 10cqw, 56px);
+            --gap: clamp(4px, 1cqw, 7px);
+            grid-column: 2;
+            position: relative;
+            align-self: center;
+            width: min(calc(100cqw - 2 * (var(--gap) + var(--side))), calc(100cqh * 16 / 9));
+            max-height: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border-radius: clamp(10px, 2.6vw, 18px);
+            background: #0d0d10;
+            box-shadow:
+                0 0 0 3px #211e1c,
+                0 1px 0 4px #bf906a,
+                inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+        }
+
+        .tv-screen iframe {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 0;
             background: #000;
         }
 
-        .center-message {
+        body.tv-off .tv-screen iframe {
+            visibility: hidden;
+        }
+
+        /* 关机后的屏幕：只留一层暗玻璃，不加载任何播放资源 */
+        .tv-off-screen {
             position: absolute;
-            left: 50%;
-            top: 10px;
-            transform: translateX(-50%) rotate(-1.4deg);
+            inset: 0;
+            z-index: 8;
             display: none;
-            max-width: min(520px, 92vw);
-            padding: 12px 14px 12px 14px;
-            border-radius: 16px;
-            border: 2px dashed rgba(255, 255, 255, 0.28);
+            place-items: center;
+            align-content: center;
+            gap: clamp(3px, 1.6vh, 8px);
+            padding: 8px;
             background:
-                radial-gradient(circle at 12% 18%, rgba(255, 228, 150, 0.22), transparent 54%),
-                radial-gradient(circle at 86% 26%, rgba(170, 210, 255, 0.18), transparent 56%),
-                rgba(12, 16, 28, 0.72);
-            color: rgba(242, 246, 255, 0.94);
-            font-size: 14px;
-            line-height: 1.6;
-            font-weight: 700;
-            letter-spacing: 0.01em;
-            box-shadow:
-                0 18px 38px rgba(0, 0, 0, 0.32),
-                8px 8px 0 rgba(0, 0, 0, 0.22);
-            backdrop-filter: none;
-            z-index: 11;
-        }
-
-        .center-message::before {
-            content: "";
-            position: absolute;
-            top: -10px;
-            left: 14px;
-            width: 74px;
-            height: 22px;
-            border-radius: 8px;
-            transform: rotate(-6deg);
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.26);
+                linear-gradient(115deg, rgba(255, 255, 255, 0.07), transparent 42%),
+                radial-gradient(120% 90% at 30% 0%, #2b3140, #101218 55%, #05060a 100%);
+            color: rgba(255, 255, 255, 0.3);
+            text-align: center;
             pointer-events: none;
         }
 
-        .center-message::after {
-            content: "";
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            width: 0;
-            height: 0;
-            border-style: solid;
-            border-width: 0 0 18px 18px;
-            border-color: transparent transparent rgba(255, 255, 255, 0.18) transparent;
-            pointer-events: none;
+        body.tv-off .tv-off-screen {
+            display: grid;
         }
 
-        .close-button {
+        .tv-off-brand {
+            font-size: clamp(0.78rem, 3.4vw, 1.15rem);
+            font-weight: 800;
+            letter-spacing: 0.28em;
+            text-indent: 0.28em;
+        }
+
+        .tv-off-hint {
+            font-size: clamp(0.62rem, 2.4vw, 0.8rem);
+            letter-spacing: 0.12em;
+        }
+
+        .player-loading {
             position: absolute;
-            right: 10px;
-            top: 10px;
-            width: 28px;
-            height: 28px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: rgba(13, 17, 30, 0.56);
-            color: rgba(242, 246, 255, 0.92);
-            cursor: pointer;
-            font-size: 16px;
-            line-height: 1;
-            display: inline-flex;
+            inset: 0;
+            z-index: 9;
+            display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: clamp(4px, 2.2vh, 10px);
+            padding: clamp(6px, 5vh, 16px);
+            background:
+                radial-gradient(circle at 20% 18%, rgba(251, 114, 153, 0.24), transparent 56%),
+                radial-gradient(circle at 82% 82%, rgba(0, 161, 214, 0.18), transparent 52%),
+                #0e1220;
+            color: #f6f7ff;
+            text-align: center;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
         }
 
-        .message-text {
-            display: block;
-            padding-right: 34px;
+        body.player-ready .player-loading,
+        body.tv-off .player-loading {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
         }
 
-        .message-text strong {
+        body.tv-off .player-loading {
+            display: none;
+        }
+
+        .player-loading-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            padding: 2px 12px;
+            border: 1.5px solid rgba(251, 114, 153, 0.66);
+            border-radius: 999px 999px 999px 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffc4d8;
+            font-size: 0.62rem;
             font-weight: 900;
+            letter-spacing: 0.16em;
+            line-height: 1.5;
         }
 
-        .message-text strong::before {
-            content: "";
-            width: 8px;
-            height: 8px;
+        .player-loading-title {
+            max-width: 94%;
+            margin: 0;
+            color: rgba(242, 246, 255, 0.94);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.6;
+            letter-spacing: 0.02em;
+        }
+
+        .player-loading-track {
+            width: min(148px, 62%);
+            height: 4px;
             border-radius: 999px;
-            background: rgba(255, 226, 114, 0.9);
-            box-shadow: 0 0 0 4px rgba(255, 226, 114, 0.18);
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
         }
 
-        .control-button {
-            position: fixed;
-            top: 45%;
-            width: 46px;
-            height: 46px;
-            padding: 0;
-            border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: linear-gradient(180deg, rgba(52, 62, 84, 0.92), rgba(13, 17, 30, 0.92));
-            color: rgba(242, 246, 255, 0.92);
-            cursor: pointer;
+        .player-loading-track i {
+            display: block;
+            width: 42%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #fb7299, #00a1d6);
+            animation: player-loading-scan 1.15s ease-in-out infinite;
+        }
+
+        @keyframes player-loading-scan {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(260%); }
+        }
+
+        /* 右侧控制条：上下换台和电源键竖排，高度不足时按键自动收窄 */
+        .tv-controls {
+            display: flex;
+            grid-column: 3;
+            grid-row: 1;
+            justify-self: center;
+            width: min(100% - 8px, 60px);
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            gap: clamp(3px, 1.4cqh, 6px);
+            min-width: 0;
+            min-height: 0;
+            padding: clamp(3px, 1.2cqh, 8px) clamp(2px, 0.6cqw, 5px);
+            border: 1px solid #372821;
+            border-radius: clamp(8px, 2.6vw, 12px);
+            background: linear-gradient(160deg, #ebd6b5, #ab8864);
+            box-shadow: inset 0 1px 0 #f8e6cc, 0 2px 0 #4d3627;
+        }
+
+        .tv-label {
             display: flex;
             align-items: center;
             justify-content: center;
-            opacity: 0;
-            transform: none;
-            transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
-            z-index: 10;
-            pointer-events: none;
-            box-shadow:
-                0 16px 34px rgba(0, 0, 0, 0.32),
-                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            gap: clamp(0px, 0.25cqw, 2px);
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
+            color: #39291f;
+            font-size: clamp(4px, 1cqw, 7px);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            white-space: nowrap;
+            text-overflow: clip;
         }
 
-        .control-button span {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
+        .tv-label .tv-label-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: clip;
+            white-space: nowrap;
+        }
+
+        .tv-label .tv-led {
+            flex: 0 0 clamp(4px, 1.4cqw, 6px);
+            width: clamp(4px, 1.4cqw, 6px);
+            height: clamp(4px, 1.4cqw, 6px);
+            border-radius: 50%;
+            background: #ff5a5a;
+            box-shadow: 0 0 6px #ff5a5a;
+        }
+
+        body.tv-off .tv-led {
+            background: #4a2a2a;
+            box-shadow: none;
+        }
+
+        .control-button {
+            display: grid;
+            place-items: center;
+            flex: 1 1 0;
+            width: 100%;
+            min-height: 20px;
+            max-height: 46px;
+            padding: 0;
+            border: 1px solid #332823;
+            border-radius: clamp(7px, 2vw, 9px);
+            background: linear-gradient(#554338, #332823);
+            color: #fff3db;
+            box-shadow: inset 0 1px 0 #876a53, 0 2px 0 #72553e;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .control-button svg {
-            width: 22px;
-            height: 22px;
-            fill: rgba(242, 246, 255, 0.92);
+            pointer-events: none;
+            width: clamp(14px, 3.6vw, 18px);
+            height: clamp(14px, 3.6vw, 18px);
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
-        .prev-button {
-            left: 20px;
+        .power-button {
+            flex: 0 0 auto;
+            height: clamp(24px, 16vh, 40px);
+            margin-top: auto;
+            color: #ffb86b;
         }
 
-        .next-button {
-            right: 20px;
+        body.tv-off .power-button {
+            color: #fff3db;
         }
 
-        body:hover .control-button {
-            opacity: 1;
-            filter: brightness(1.06);
-            pointer-events: auto;
+        @media (hover: hover) {
+            .control-button:hover {
+                background: #705443;
+            }
         }
 
         .control-button:active {
             transform: translateY(1px);
-            filter: brightness(0.98);
         }
 
         .control-button:focus-visible {
-            opacity: 1;
-            pointer-events: auto;
-            outline: none;
+            outline: 2px solid #ffd27a;
+            outline-offset: 1px;
         }
 
-        @media (hover: none), (pointer: coarse) {
-            .control-button {
-                opacity: 1;
-                pointer-events: auto;
+        .tv-speaker {
+            flex: 0 1 clamp(8px, 10cqh, 24px);
+            width: 70%;
+            min-height: 6px;
+            margin-inline: auto;
+            border-radius: 4px;
+            background: repeating-linear-gradient(to bottom, #6e503a 0 2px, transparent 2px 4px);
+        }
+
+        body.tv-night {
+            background: #121821;
+        }
+
+        body.tv-night .tv-cabinet {
+            border-color: #60758d;
+            background: linear-gradient(145deg, #40516a, #293a50 52%, #1c293b);
+            box-shadow: inset 0 2px 2px #7088a2, inset 0 -4px 6px #111e2c;
+        }
+
+        body.tv-night .tv-left-panel {
+            border-color: #1c2b3d;
+            background: linear-gradient(150deg, #33465e, #213047);
+            box-shadow: inset 0 1px #637d99, 0 2px 3px #121b2a;
+        }
+
+        body.tv-night .tv-nameplate {
+            background: linear-gradient(160deg, #c6dcef, #96b4d2);
+            color: #162338;
+            box-shadow: inset 0 1px #e4eff9, 0 1px 2px #142237;
+        }
+
+        body.tv-night .tv-left-grille {
+            border-color: #152437;
+            background: radial-gradient(circle, #0e1b2d 1px, transparent 1.5px) 0 0 / 5px 5px, #2a3d53;
+            box-shadow: inset 0 2px 4px #101b2a;
+        }
+
+        body.tv-night .tv-panel-trim {
+            background: linear-gradient(90deg, #627f9e, #c0d8ed 50%, #627f9e);
+        }
+
+        body.tv-night .tv-screen {
+            box-shadow: 0 0 0 3px #101d2e, 0 1px 0 4px #7994b2, inset 0 0 0 1px #000;
+        }
+
+        body.tv-night .tv-controls {
+            border-color: #273c55;
+            background: linear-gradient(160deg, #b5cbe2, #819ab7);
+            box-shadow: inset 0 1px #dce8f4, 0 2px 0 #24354c;
+        }
+
+        body.tv-night .tv-label {
+            color: #172a40;
+        }
+
+        body.tv-night .control-button {
+            border-color: #22354e;
+            background: linear-gradient(#364e6c, #23364f);
+            color: #e8f3ff;
+            box-shadow: inset 0 1px #7392b5, 0 2px 0 #425f81;
+        }
+
+        body.tv-night .control-button:hover {
+            background: #435f81;
+        }
+
+        body.tv-night .control-button:focus-visible {
+            outline-color: #b4e6f3;
+        }
+
+        body.tv-night .power-button {
+            color: #b3efdc;
+        }
+
+        body.tv-night .tv-speaker {
+            background: repeating-linear-gradient(to bottom, #506b8b 0 2px, transparent 2px 4px);
+        }
+
+        body.tv-night.tv-off .tv-led {
+            background: #34485f;
+        }
+
+        html[data-ndh-palette] { --tv-paper: #b9cdc3; --tv-accent: #a8d5c2; }
+        html[data-ndh-palette="mint"] { --tv-paper: #aac8bc; --tv-accent: #8ed4b3; }
+        html[data-ndh-palette="violet"] { --tv-paper: #c5bcda; --tv-accent: #c5afe5; }
+        html[data-ndh-palette] body.tv-night { background: #151515; }
+        html[data-ndh-palette] body.tv-night .tv-cabinet {
+            border-color: #666;
+            background: linear-gradient(145deg, #484848, #303030 52%, #222);
+            box-shadow: inset 0 2px 2px #777, inset 0 -4px 6px #171717;
+        }
+        html[data-ndh-palette] body.tv-night .tv-left-panel {
+            border-color: #222;
+            background: linear-gradient(150deg, #3d3d3d, #292929);
+            box-shadow: inset 0 1px #666, 0 2px 3px #151515;
+        }
+        html[data-ndh-palette] body.tv-night .tv-nameplate {
+            background: var(--tv-paper);
+            color: #191919;
+            box-shadow: inset 0 1px #ffffff50, 0 1px 2px #151515;
+        }
+        html[data-ndh-palette] body.tv-night .tv-left-grille {
+            border-color: #222;
+            background: radial-gradient(circle, #121212 1px, transparent 1.5px) 0 0 / 5px 5px, #3b3b3b;
+            box-shadow: inset 0 2px 4px #171717;
+        }
+        html[data-ndh-palette] body.tv-night .tv-panel-trim { background: linear-gradient(90deg, #666, #bbb 50%, #666); }
+        html[data-ndh-palette] body.tv-night .tv-screen { box-shadow: 0 0 0 3px #171717, 0 1px 0 4px #777, inset 0 0 0 1px #000; }
+        html[data-ndh-palette] body.tv-night .tv-controls {
+            border-color: #424242;
+            background: linear-gradient(160deg, #5b5b5b, #393939);
+            box-shadow: inset 0 1px #888, 0 2px 0 #242424;
+        }
+        html[data-ndh-palette] body.tv-night .tv-label { color: #eee; }
+        html[data-ndh-palette] body.tv-night .control-button {
+            border-color: #222;
+            background: linear-gradient(#444, #292929);
+            color: #eee;
+            box-shadow: inset 0 1px #737373, 0 2px 0 #272727;
+        }
+        html[data-ndh-palette] body.tv-night .control-button:hover { background: #515151; }
+        html[data-ndh-palette] body.tv-night .control-button:focus-visible { outline-color: var(--tv-accent); }
+        html[data-ndh-palette] body.tv-night .power-button { color: var(--tv-accent); }
+        html[data-ndh-palette] body.tv-night .tv-speaker { background: repeating-linear-gradient(to bottom, #222 0 2px, transparent 2px 4px); }
+
+        @supports not (width: 1cqw) {
+            .tv-screen { width: min(68vw, 155vh); }
+        }
+
+        /* 手机机身更高：画面在上，音响和按键排在下方，不占屏幕宽度。 */
+        @media (max-width: 680px) and (max-aspect-ratio: 5/3) {
+            .tv-cabinet {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) 36px;
+                gap: 6px;
+            }
+
+            .tv-left-panel { display: none; }
+
+            .tv-screen {
+                grid-area: 1 / 1;
+                justify-self: center;
+                width: 100%;
+                width: min(100%, calc((100cqh - 42px) * 16 / 9));
+            }
+
+            .tv-controls {
+                grid-area: 2 / 1;
+                width: 100%;
+                flex-direction: row;
+                padding: 3px 5px;
+            }
+
+            .tv-label { flex: 0 0 auto; }
+            .tv-speaker { flex: 1 1 16px; width: auto; margin: 4px; }
+            .control-button { width: auto; flex: 1 1 24px; }
+            .power-button { height: auto; margin-top: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .player-loading {
+                transition: none;
+            }
+
+            .player-loading-track i {
+                animation: none;
+                transform: translateX(70%);
             }
         }
     </style>
+    <script>
+        // 被嵌进别的页面时在首帧前标记，配合上方样式让背景透明（独立打开时仍是深色底）
+        if (window.parent !== window) document.documentElement.classList.add('is-embedded');
+    </script>
 </head>
 
-<body>
-    <iframe name="player" onload="iframeLoaded()" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>
-
-    <button class="control-button prev-button" onclick="playPreviousVideo()" aria-label="上一条">
-        <span aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                <path d="M6 5h2v14H6zM19 6v12l-9-6z"></path>
-            </svg>
-        </span>
-    </button>
-    <button class="control-button next-button" onclick="playRandomVideo()" aria-label="下一条">
-        <span aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                <path d="M16 5h2v14h-2zM5 6v12l9-6z"></path>
-            </svg>
-        </span>
-    </button>
-
-    <div class="center-message" id="centerMessage" role="status" aria-live="polite">
-        <span class="close-button" onclick="closeMessage()" aria-label="关闭提示">×</span>
-        <span class="message-text"><strong>提示</strong> 正在载入视频…</span>
+<body class="tv-on tv-night">
+    <script>
+        function applyTvPalette(value) {
+            document.documentElement.setAttribute('data-ndh-palette', ['graphite', 'mint', 'violet'].includes(value) ? value : 'graphite');
+        }
+        applyTvPalette('graphite');
+        window.addEventListener('message', function (event) {
+            if (window.parent === window || event.source !== window.parent) return;
+            const localFile = window.location.protocol === 'file:';
+            if (localFile ? event.origin !== 'null' && event.origin !== 'file://'
+                : event.origin !== window.location.origin) return;
+            const data = event.data;
+            if (!data || data.type !== 'ndh:theme') return;
+            document.body.classList.toggle('tv-night', data.night === '1');
+            applyTvPalette(data.palette);
+        });
+        try {
+            if (window.parent !== window) {
+                applyTvPalette(window.parent.document.documentElement.getAttribute('data-ndh-palette') || 'graphite');
+            } else {
+                applyTvPalette(localStorage.getItem('ndh_palette'));
+            }
+        } catch (error) {}
+    </script>
+    <div class="tv-cabinet">
+        <div class="tv-left-panel" aria-hidden="true">
+            <span class="tv-nameplate">NOISE</span>
+            <span class="tv-left-grille"></span>
+            <span class="tv-panel-trim"></span>
+        </div>
+        <div class="tv-screen">
+            <iframe name="player" title="B站视频画面" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>
+            <div class="player-loading" id="playerLoading" role="status" aria-live="polite">
+                <span class="player-loading-badge">BILIBILI</span>
+                <span class="player-loading-title" id="playerLoadingTitle">正在准备播放器…</span>
+                <span class="player-loading-track" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="tv-off-screen" aria-hidden="true">
+                <span class="tv-off-brand">NOISE TV</span>
+                <span class="tv-off-hint">已关机</span>
+            </div>
+        </div>
+        <div class="tv-controls" role="group" aria-label="电视机控制">
+            <span class="tv-label" aria-hidden="true"><i class="tv-led"></i><span class="tv-label-text">NOISE TV</span></span>
+            <button class="control-button prev-button" type="button" onclick="playPreviousVideo()" aria-label="上一条" title="上一条">
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+            </button>
+            <button class="control-button next-button" type="button" onclick="playRandomVideo()" aria-label="下一条" title="下一条">
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <span class="tv-speaker" aria-hidden="true"></span>
+            <button class="control-button power-button" type="button" onclick="togglePower()" aria-label="关机" title="关机" aria-pressed="true">
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M12 3.5v8"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0"/></svg>
+            </button>
+        </div>
     </div>
 
+    <script src="assets/data/bilibili-favorites.js"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const mediaId = urlParams.get('id');
-        const autoplayEnabled = urlParams.get('autoplay') === '1';
+        // 电视机模式：随机选片，播完自动换台。
+        // 打开页面时不自动播放，停在选中的视频封面上；观众按下播放（或按遥控器上的键）之后，
+        // 这个视频播完会自动进入下一个，后面的视频也会自己接着播（浏览器已放行）。
+        // 传 autoplay=1 则一打开就播。
+        // B 站外链播放器不会向外部报告播放进度，换台按片长计时（见 armCountdown）。
+        const autoplayOnLoad = urlParams.get('autoplay') === '1';
+        const proxyBase = String(urlParams.get('proxy') || '').replace(/\/+$/, '');
         const playerFrame = document.querySelector('iframe');
-        const messageBox = document.getElementById('centerMessage');
-        const messageText = messageBox ? messageBox.querySelector('.message-text') : null;
+        const playerLoadingTitle = document.getElementById('playerLoadingTitle');
+        const powerButton = document.querySelector('.power-button');
 
-        let showMessage = true;
+        // 兜底片单：任何一个取数通道都不可用时，播这里，保证播放器永远有内容。
+        // 取自媒体库 3271958393 的收藏（已通过 /x/web-interface/view 校验可播放）；
+        // 已失效的稿件（62002 / 62012）不再列入。
+        const FALLBACK_BVIDS = [
+            'BV1S7Nw6TEp6', 'BV1vh5665EA3', 'BV1URRiBXEyk', 'BV1XxX1B2E8L',
+            'BV1q8411u7os', 'BV1Q5sNzyE9J', 'BV1pHHxzSECc', 'BV15jHpz4Et4',
+            'BV18V4y1M7PM', 'BV1ki4y1g7H7', 'BV1Nh41117hy', 'BV19f421Q7dV',
+            'BV1wupvzCEG5', 'BV1dqHqzMEEe', 'BV1faYrz7EPy', 'BV1XZarziEMG',
+            'BV1evEWzHExR', 'BV1E3a1zsEGJ', 'BV1TpazzXEmb', 'BV1GKu4ziEfJ',
+            'BV1ezKSzhER8', 'BV1mG3jzBEbm', 'BV1n2jqzeECP', 'BV1M4gDzPECu',
+            'BV1TNK3z3Ea1', 'BV1K2421T7Ue', 'BV1Sz421D7Ef', 'BV14Q4y1w7mg',
+            'BV1bk4y1X7iA', 'BV11D9VY9EsA', 'BV1Ce4y1X76m', 'BV1vj411V7Hx',
+            'BV1mvmiYrEaZ', 'BV18HGQzVECP', 'BV1LcoKYdEr3', 'BV1JuojYcEfA',
+            'BV1F8L8zuEP1', 'BV1xmVszeER4'
+        ];
+        // 内置片单的片长（秒），2026-12-04 经官方接口核对，换台计时不必依赖第三方代理。
+        const FALLBACK_DURATIONS = {
+            'BV1S7Nw6TEp6': 35951, 'BV1vh5665EA3': 3838, 'BV1URRiBXEyk': 4092, 'BV1XxX1B2E8L': 8712,
+            'BV1q8411u7os': 4764, 'BV1Q5sNzyE9J': 165, 'BV1pHHxzSECc': 120, 'BV15jHpz4Et4': 270,
+            'BV18V4y1M7PM': 128, 'BV1ki4y1g7H7': 445, 'BV1Nh41117hy': 606, 'BV19f421Q7dV': 238,
+            'BV1wupvzCEG5': 625, 'BV1dqHqzMEEe': 81, 'BV1faYrz7EPy': 2023, 'BV1XZarziEMG': 140,
+            'BV1evEWzHExR': 125, 'BV1E3a1zsEGJ': 96, 'BV1TpazzXEmb': 306, 'BV1GKu4ziEfJ': 147,
+            'BV1ezKSzhER8': 162, 'BV1mG3jzBEbm': 136, 'BV1n2jqzeECP': 204, 'BV1M4gDzPECu': 132,
+            'BV1TNK3z3Ea1': 2095, 'BV1K2421T7Ue': 266, 'BV1Sz421D7Ef': 196, 'BV14Q4y1w7mg': 243,
+            'BV1bk4y1X7iA': 155, 'BV11D9VY9EsA': 3573, 'BV1Ce4y1X76m': 1764, 'BV1vj411V7Hx': 230,
+            'BV1mvmiYrEaZ': 122, 'BV18HGQzVECP': 612, 'BV1LcoKYdEr3': 94, 'BV1JuojYcEfA': 2201,
+            'BV1F8L8zuEP1': 2628, 'BV1xmVszeER4': 3724
+        };
+        // 接口只负责补充收藏列表；超时后立即使用内置片单，避免网络慢时卡住换台。
+        const FETCH_TIMEOUT = 4500;
+        const cacheKey = mediaId ? `ndh_bili_fav_${mediaId}` : '';
+        const historyKey = `ndh_bili_seen_${mediaId || 'fallback'}`;
+        const DURATION_KEY = 'ndh_bili_durations';
+        // 片尾缓冲；片长未知时按 10 分钟计；超长视频最多播半小时就换台。
+        const END_BUFFER_SECONDS = 5;
+        const MIN_CHANNEL_SECONDS = 30;
+        const MAX_CHANNEL_SECONDS = 30 * 60;
+        const DEFAULT_DURATION = 600;
+        // 点在首页或机身上之后的这段时间里，"用户已激活"标记变真不算观众按了播放。
+        const OUTSIDE_CLICK_WINDOW = 800;
+
         let playedVideos = [];
         let currentVideoIndex = -1;
-        let timerId = null;
         let cachedBvids = [];
-        const cacheKey = mediaId ? `ndh_bili_fav_${mediaId}` : '';
+        let seenVideos = readSeenVideos();
+        let loadingGuard = null;
+        let knownDurations = readDurations();
+        // 每次打开页面都开机；电源键只控制当前页面。
+        let tvOn = true;
+        let countdownEnd = 0;
+        let lastCountdownTick = 0;
+        let tickTimer = null;
+        let watcherTimer = null;
+        let parentVisible = true;
+        // 观众是否开过这台电视：点过播放器画面，或按过遥控器。
+        // 首页上别处的点击同样会让浏览器的"已激活"标记变真，但那不算。
+        let viewerStarted = false;
+        let activationWhenLoaded = false;
+        let lastOutsideClickAt = -1e9;
+
+        function normalizeBvids(list) {
+            return [...new Set(list.filter(bvid => typeof bvid === 'string' && /^BV[0-9A-Za-z]{10}$/.test(bvid)))];
+        }
+
+        function readSnapshot() {
+            const snapshot = window.__NDH_BILIBILI_FAVORITES__;
+            if (!snapshot || String(snapshot.mediaId) !== mediaId || !Array.isArray(snapshot.bvids)) return null;
+            const bvids = normalizeBvids(snapshot.bvids);
+            return bvids.length ? { bvids, ts: Date.parse(snapshot.updatedAt) || 0 } : null;
+        }
 
         function readCache() {
             if (!cacheKey) return null;
+            const snapshot = readSnapshot();
             try {
                 const raw = localStorage.getItem(cacheKey);
-                if (!raw) return null;
-                const payload = JSON.parse(raw);
-                if (!payload || !Array.isArray(payload.bvids)) return null;
-                if (typeof payload.ts !== 'number') return null;
-                if (Date.now() - payload.ts > 1000 * 60 * 60 * 6) return null;
-                return payload.bvids.filter(Boolean);
+                const payload = raw ? JSON.parse(raw) : null;
+                if (payload && Array.isArray(payload.bvids) && typeof payload.ts === 'number') {
+                    const bvids = normalizeBvids(payload.bvids);
+                    if (bvids.length && (!snapshot || (payload.version === 2 && payload.ts > snapshot.ts))) return bvids;
+                }
             } catch (e) {
-                return null;
             }
+            return snapshot ? snapshot.bvids : null;
         }
 
         function writeCache(bvids) {
             if (!cacheKey) return;
             try {
-                localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), bvids: bvids.slice(0, 80) }));
+                localStorage.setItem(cacheKey, JSON.stringify({ version: 2, ts: Date.now(), bvids }));
             } catch (e) {
             }
         }
 
-        function setMessage(visible, text) {
-            if (!messageBox) return;
-            messageBox.style.display = visible && showMessage ? 'block' : 'none';
-            if (text && messageText) messageText.innerHTML = `<strong>提示</strong> ${text}`;
+        function readSeenVideos() {
+            try {
+                const list = JSON.parse(localStorage.getItem(historyKey) || '[]');
+                return Array.isArray(list) ? normalizeBvids(list) : [];
+            } catch (e) {
+                return [];
+            }
         }
 
-        function closeMessage() {
-            showMessage = false;
-            setMessage(false);
+        function readDurations() {
+            try {
+                const raw = localStorage.getItem(DURATION_KEY);
+                if (!raw) return {};
+                const payload = JSON.parse(raw);
+                if (!payload || typeof payload.ts !== 'number') return {};
+                if (Date.now() - payload.ts > 1000 * 60 * 60 * 24 * 30) return {};
+                return payload.items && typeof payload.items === 'object' ? payload.items : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function rememberDuration(bvid, seconds) {
+            knownDurations[bvid] = seconds;
+            const keys = Object.keys(knownDurations);
+            if (keys.length > 200) delete knownDurations[keys[0]];
+            try {
+                localStorage.setItem(DURATION_KEY, JSON.stringify({ ts: Date.now(), items: knownDurations }));
+            } catch (e) {
+            }
+        }
+
+        function setLoading(text) {
+            document.body.classList.remove('player-ready');
+            if (playerLoadingTitle && text) playerLoadingTitle.textContent = text;
+        }
+
+        function notifyParent(state) {
+            if (window.parent === window) return;
+            try {
+                window.parent.postMessage({ source: 'ndh-bilibili', state: state }, '*');
+            } catch (e) {
+            }
         }
 
         function iframeLoaded() {
-            setMessage(false);
+            if (!playerFrame) return;
+            // about:blank 的首次 load 只表示 iframe 建立，不代表 B 站已经可用。
+            if (!playerFrame.src || playerFrame.src.indexOf('player.bilibili.com') === -1) return;
+            if (loadingGuard) {
+                clearTimeout(loadingGuard);
+                loadingGuard = null;
+            }
+            document.body.classList.add('player-ready');
+            notifyParent('ready');
         }
 
-        function fetchAllOrigins(url) {
-            return fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, { cache: 'no-store' })
+        if (playerFrame) {
+            playerFrame.addEventListener('load', iframeLoaded);
+        }
+
+        // 首页会告诉电视机它是否在视口里；不在视口时暂停换台计时。
+        window.addEventListener('message', function (event) {
+            if (window.parent === window || event.source !== window.parent) return;
+            const localFile = window.location.protocol === 'file:';
+            if (localFile ? event.origin !== 'null' && event.origin !== 'file://'
+                : event.origin !== window.location.origin) return;
+            const data = event.data;
+            if (data && data.source === 'ndh-tv') parentVisible = data.visible !== false;
+        });
+
+        function fetchJson(url, timeout) {
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const ms = timeout || FETCH_TIMEOUT;
+            const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
+            const opts = controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' };
+            return fetch(url, opts)
                 .then(response => {
-                    if (!response.ok) throw new Error('request_failed');
+                    if (!response.ok) throw new Error('http_' + response.status);
                     return response.json();
                 })
-                .then(data => JSON.parse(data.contents));
-        }
-
-        function extractBvids(payload) {
-            if (!payload || !payload.data) return [];
-            if (Array.isArray(payload.data)) return payload.data.map(item => item && item.bvid).filter(Boolean);
-            if (payload.data.medias && Array.isArray(payload.data.medias)) return payload.data.medias.map(item => item && item.bvid).filter(Boolean);
-            if (payload.data.list && Array.isArray(payload.data.list)) return payload.data.list.map(item => item && item.bvid).filter(Boolean);
-            return [];
-        }
-
-        function scheduleNext(bvid) {
-            if (timerId) {
-                clearTimeout(timerId);
-                timerId = null;
-            }
-            fetchAllOrigins(`https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`)
-                .then(videoData => {
-                    const duration = videoData && videoData.data && typeof videoData.data.duration === 'number' ? videoData.data.duration : 600;
-                    const ms = Math.min(Math.max((duration + 6) * 1000, 60000), 30 * 60 * 1000);
-                    timerId = setTimeout(() => {
-                        playRandomVideo();
-                    }, ms);
+                .then(data => {
+                    if (timer) clearTimeout(timer);
+                    return data;
                 })
-                .catch(() => {
-                    timerId = setTimeout(() => {
-                        playRandomVideo();
-                    }, 10 * 60 * 1000);
+                .catch(err => {
+                    if (timer) clearTimeout(timer);
+                    throw err;
                 });
         }
 
-        function playBvid(bvid) {
-            if (!playerFrame) return;
-            if (timerId) {
-                clearTimeout(timerId);
-                timerId = null;
+        // 同时向多个通道发起请求，谁先成功用谁；全部失败才进入兜底
+        function fetchFirst(urls, transform) {
+            const tasks = urls.filter(Boolean).map(url =>
+                fetchJson(url).then(data => {
+                    const value = transform ? transform(data) : data;
+                    if (!value) throw new Error('empty');
+                    return value;
+                })
+            );
+            if (!tasks.length) return Promise.reject(new Error('no_source'));
+            if (typeof Promise.any === 'function') {
+                return Promise.any(tasks);
             }
-            setMessage(true, autoplayEnabled ? '正在载入视频…' : '正在载入视频…');
-            playerFrame.src = `https://player.bilibili.com/player.html?isOutside=true&bvid=${encodeURIComponent(bvid)}&p=1&autoplay=${autoplayEnabled ? 1 : 0}&high_quality=1&danmaku=0`;
-            if (autoplayEnabled) {
-                scheduleNext(bvid);
+            return new Promise((resolve, reject) => {
+                let failed = 0;
+                tasks.forEach(task => task.then(resolve).catch(() => {
+                    failed += 1;
+                    if (failed === tasks.length) reject(new Error('all_failed'));
+                }));
+            });
+        }
+
+        function favSources() {
+            const api = `https://api.bilibili.com/x/v3/fav/resource/ids?media_id=${encodeURIComponent(mediaId)}`;
+            const list = [];
+            if (proxyBase) list.push(`${proxyBase}/fav?media_id=${encodeURIComponent(mediaId)}`);
+            list.push(`https://api.allorigins.win/raw?url=${encodeURIComponent(api)}`);
+            // 直连 api.bilibili.com 不会有 CORS 头，浏览器必然失败，因此不做尝试
+            return list;
+        }
+
+        function viewSources(bvid) {
+            const api = `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`;
+            const list = [];
+            if (proxyBase) list.push(`${proxyBase}/view?bvid=${encodeURIComponent(bvid)}`);
+            list.push(`https://api.allorigins.win/raw?url=${encodeURIComponent(api)}`);
+            return list;
+        }
+
+        function extractBvids(payload) {
+            if (!payload || (payload.code !== undefined && payload.code !== 0) || !payload.data) return [];
+            const data = payload.data;
+            const items = Array.isArray(data) ? data : Array.isArray(data.medias) ? data.medias : Array.isArray(data.list) ? data.list : [];
+            return normalizeBvids(items.filter(item => item && (item.type === undefined || item.type === 2))
+                .map(item => item.bvid || item.bv_id));
+        }
+
+        function durationOf(bvid) {
+            if (FALLBACK_DURATIONS[bvid]) return Promise.resolve(FALLBACK_DURATIONS[bvid]);
+            if (knownDurations[bvid]) return Promise.resolve(knownDurations[bvid]);
+            return fetchFirst(viewSources(bvid), data => {
+                const seconds = data && data.data && data.data.duration;
+                if (typeof seconds !== 'number' || seconds <= 0) throw new Error('no_duration');
+                return seconds;
+            }).then(seconds => {
+                rememberDuration(bvid, seconds);
+                return seconds;
+            }, () => DEFAULT_DURATION);
+        }
+
+        function viewerHasActivated() {
+            const state = navigator.userActivation;
+            return !!state && state.hasBeenActive === true;
+        }
+
+        function currentBvid() {
+            return playedVideos[currentVideoIndex] || '';
+        }
+
+        function armCountdown() {
+            // 片长确认之后才开始计时，确认之前不会换台。
+            countdownEnd = Infinity;
+            lastCountdownTick = performance.now();
+            const bvid = currentBvid();
+            durationOf(bvid).then(seconds => {
+                if (!tvOn || bvid !== currentBvid()) return;
+                startCountdown(Math.min(Math.max(seconds + END_BUFFER_SECONDS, MIN_CHANNEL_SECONDS), MAX_CHANNEL_SECONDS) * 1000);
+            });
+        }
+
+        function startCountdown(ms) {
+            lastCountdownTick = performance.now();
+            countdownEnd = lastCountdownTick + ms;
+            if (!tickTimer) tickTimer = setInterval(tick, 1000);
+        }
+
+        function stopCountdown() {
+            if (tickTimer) {
+                clearInterval(tickTimer);
+                tickTimer = null;
+            }
+            countdownEnd = 0;
+        }
+
+        function tick() {
+            const now = performance.now();
+            // 标签页在后台或电视不在视口里时暂停计时，回来后从暂停处继续
+            if (document.hidden || !parentVisible) countdownEnd += now - lastCountdownTick;
+            lastCountdownTick = now;
+            if (tvOn && now >= countdownEnd) loadRandomVideo();
+        }
+
+        function markOutsideClick() {
+            lastOutsideClickAt = performance.now();
+        }
+
+        // 点在首页或电视机身（播放器以外）时记下时间，见 watchViewerActivation。
+        document.addEventListener('pointerdown', markOutsideClick, true);
+        document.addEventListener('keydown', markOutsideClick, true);
+        if (window.top && window.top !== window) {
+            try {
+                window.top.document.addEventListener('pointerdown', markOutsideClick, true);
+                window.top.document.addEventListener('keydown', markOutsideClick, true);
+            } catch (e) {
+                // 电视页面被嵌在别的域名下时拿不到首页文档，只按本页面里的点击判断
             }
         }
 
+        function markViewerStarted() {
+            if (viewerStarted) return;
+            viewerStarted = true;
+            // 观众用过这台电视：告诉首页，之后离开视口也不要把它卸载掉
+            notifyParent('engaged');
+        }
+
+        function watchViewerActivation() {
+            if (viewerStarted || !tvOn) return;
+            const now = performance.now();
+            if (viewerHasActivated() && !activationWhenLoaded && now - lastOutsideClickAt <= OUTSIDE_CLICK_WINDOW) {
+                // 标记是在这个视频载入之后变真的，但那一下点在首页或机身上：作废，不再算数
+                activationWhenLoaded = true;
+            }
+            // 标记是在这个视频载入之后才变真的，而且不是点在首页或机身上：那就是点进了 B 站播放器。
+            // 之前已经点过首页时看不出变化，改看焦点：点进播放器后焦点会落到它身上。
+            const fresh = viewerHasActivated() && !activationWhenLoaded;
+            if (!fresh && document.activeElement !== playerFrame) return;
+            markViewerStarted();
+            // 停在封面上或被浏览器拦下自动播放时，观众点下的这一下才是真正的开播时刻，从这里开始计时
+            armCountdown();
+        }
+
+        function startWatcher() {
+            if (!watcherTimer) watcherTimer = setInterval(watchViewerActivation, 400);
+        }
+
+        function stopWatcher() {
+            if (watcherTimer) {
+                clearInterval(watcherTimer);
+                watcherTimer = null;
+            }
+        }
+
+        function applyPowerState() {
+            document.body.classList.toggle('tv-on', tvOn);
+            document.body.classList.toggle('tv-off', !tvOn);
+            if (powerButton) {
+                powerButton.setAttribute('aria-label', tvOn ? '关机' : '开机');
+                powerButton.setAttribute('title', tvOn ? '关机' : '开机');
+                powerButton.setAttribute('aria-pressed', tvOn ? 'true' : 'false');
+            }
+        }
+
+        function startTv() {
+            tvOn = true;
+            applyPowerState();
+            // 开机键只可能是观众按的
+            markViewerStarted();
+            startWatcher();
+            notifyParent('on');
+            loadRandomVideo();
+        }
+
+        function stopTv() {
+            tvOn = false;
+            applyPowerState();
+            stopCountdown();
+            stopWatcher();
+            if (loadingGuard) {
+                clearTimeout(loadingGuard);
+                loadingGuard = null;
+            }
+            // 卸载 B 站播放器：它是这个组件里最占内存的部分
+            if (playerFrame) playerFrame.src = 'about:blank';
+            document.body.classList.remove('player-ready');
+            notifyParent('off');
+        }
+
+        function togglePower() {
+            if (tvOn) {
+                stopTv();
+            } else {
+                startTv();
+            }
+        }
+
+        function playBvid(bvid) {
+            if (!playerFrame || !tvOn) return;
+            stopCountdown();
+            if (loadingGuard) clearTimeout(loadingGuard);
+            setLoading('正在载入视频…');
+            // 第一个视频等观众点播放；观众开过电视之后，后面的视频直接接着播
+            const shouldAutoplay = autoplayOnLoad || viewerStarted;
+            if (!shouldAutoplay) activationWhenLoaded = viewerHasActivated();
+            playerFrame.src = `https://player.bilibili.com/player.html?isOutside=true&bvid=${encodeURIComponent(bvid)}&p=1&autoplay=${shouldAutoplay ? 1 : 0}&muted=0&high_quality=1&danmaku=0`;
+            // 播放器重载后再应用当前音量档位。
+            // 播放器被墙/超时时给一句可操作的提示，而不是一直转圈
+            loadingGuard = setTimeout(() => {
+                loadingGuard = null;
+                setLoading('播放器加载较慢，可点右侧按钮换一个视频');
+            }, 8000);
+            if (shouldAutoplay) armCountdown();
+        }
+
+        function promptPowerOn() {
+            if (playerLoadingTitle) playerLoadingTitle.textContent = '请先开机';
+            document.body.classList.remove('player-ready');
+            window.setTimeout(function () {
+                if (playerLoadingTitle && !tvOn) playerLoadingTitle.textContent = '请先开机';
+            }, 1600);
+        }
+
         function playPreviousVideo() {
+            if (!tvOn) {
+                promptPowerOn();
+                return;
+            }
+            markViewerStarted();
             if (currentVideoIndex <= 0) return;
             currentVideoIndex -= 1;
             playBvid(playedVideos[currentVideoIndex]);
         }
 
-        function playRandomVideo() {
-            if (!mediaId) {
-                setMessage(true, '缺少参数：id（mediaId）');
-                return;
+        function pickFrom(list) {
+            list = normalizeBvids(list);
+            if (!list.length) return;
+            seenVideos = seenVideos.filter(bvid => list.includes(bvid));
+            let candidates = list.filter(bvid => !seenVideos.includes(bvid));
+            if (!candidates.length) {
+                const lastVideo = currentBvid() || seenVideos[seenVideos.length - 1];
+                seenVideos = list.length > 1 && lastVideo ? [lastVideo] : [];
+                candidates = list.filter(bvid => !seenVideos.includes(bvid));
             }
-
-            if (!cachedBvids.length) {
-                const fromCache = readCache();
-                if (fromCache && fromCache.length) {
-                    cachedBvids = fromCache;
-                }
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            seenVideos.push(chosen);
+            try {
+                localStorage.setItem(historyKey, JSON.stringify(seenVideos));
+            } catch (e) {
             }
+            playedVideos = playedVideos.slice(0, currentVideoIndex + 1);
+            playedVideos.push(chosen);
+            currentVideoIndex = playedVideos.length - 1;
+            playBvid(chosen);
+        }
 
-            if (cachedBvids.length) {
-                let candidates = cachedBvids.filter(bvid => !playedVideos.includes(bvid));
-                if (!candidates.length) {
-                    playedVideos = [];
-                    currentVideoIndex = -1;
-                    candidates = cachedBvids.slice();
-                }
-                const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-                playedVideos.push(chosen);
-                currentVideoIndex = playedVideos.length - 1;
-                playBvid(chosen);
-                return;
-            }
+        let favFetchStarted = false;
+        let lastFavFetchAt = 0;
 
-            setMessage(true, '正在获取收藏列表…');
-
-            fetchAllOrigins(`https://api.bilibili.com/x/v3/fav/resource/ids?media_id=${encodeURIComponent(mediaId)}`)
-                .then(data => {
-                    const bvids = extractBvids(data);
-                    if (!bvids.length) throw new Error('empty');
+        function loadFavListInBackground() {
+            if (favFetchStarted || !mediaId || Date.now() - lastFavFetchAt < 60000) return;
+            favFetchStarted = true;
+            lastFavFetchAt = Date.now();
+            const sources = favSources();
+            const parseFavorites = data => {
+                const bvids = extractBvids(data);
+                if (!bvids.length) throw new Error('empty');
+                return bvids;
+            };
+            fetchFirst(sources.slice(0, 1), parseFavorites)
+                .catch(() => fetchFirst(sources.slice(1), parseFavorites))
+                .then(bvids => {
                     cachedBvids = bvids.slice();
                     writeCache(cachedBvids);
-                    let candidates = bvids.filter(bvid => !playedVideos.includes(bvid));
-                    if (!candidates.length) {
-                        playedVideos = [];
-                        currentVideoIndex = -1;
-                        candidates = bvids.slice();
-                        candidates = bvids.slice();
-                    }
-
-                    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-                    playedVideos.push(chosen);
-                    currentVideoIndex = playedVideos.length - 1;
-                    playBvid(chosen);
                 })
                 .catch(() => {
-                    setMessage(true, '加载失败，请刷新或更换网络/地区');
+                })
+                .finally(() => {
+                    favFetchStarted = false;
                 });
         }
 
-        playRandomVideo();
+        function playRandomVideo() {
+            if (!tvOn) {
+                promptPowerOn();
+                return;
+            }
+            // 遥控器上的“下一个”：观众按过后，后面的视频会继续接播。
+            markViewerStarted();
+            loadRandomVideo();
+        }
+
+        function loadRandomVideo() {
+            if (!tvOn) {
+                startTv();
+                return;
+            }
+            if (!mediaId) {
+                playFallbackList();
+                return;
+            }
+
+            loadFavListInBackground();
+
+            if (!cachedBvids.length) {
+                const fromCache = readCache();
+                if (fromCache && fromCache.length) cachedBvids = fromCache;
+            }
+
+            if (cachedBvids.length) {
+                pickFrom(cachedBvids);
+                return;
+            }
+
+            // 不再等待收藏接口：先播内置片单，收藏列表后台获取，下次切换视频时生效
+            playFallbackList();
+        }
+
+        function playFallbackList() {
+            const list = FALLBACK_BVIDS.slice();
+            if (!list.length) {
+                setLoading('加载失败，请刷新或更换网络/地区');
+                return;
+            }
+            pickFrom(list);
+        }
+
+        applyPowerState();
+        if (tvOn) {
+            startWatcher();
+            loadRandomVideo();
+        }
+        notifyParent('shell-ready');
     </script>
 </body>
 </html>

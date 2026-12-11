@@ -11,28 +11,16 @@ document.addEventListener('DOMContentLoaded', function() {
     var hoverSoundcheck1 = new Audio('../assets/sound/开瓶.mp3'); // 首页右侧切换模式文字
     var hoverSoundtypingText = new Audio('../assets/sound/打字.mp3'); // home页打字机文字
 
-    leftClickSound.preload = 'auto';
-    rightClickSound.preload = 'auto';
-    hoverSoundlogoDiv.preload = 'auto'; 
-    hoverSoundavatar.preload = 'auto'; 
-    hoverSoundfirst.preload = 'auto'; 
-    hoverSoundclock.preload = 'auto'; 
-    hoverSounddescriptiontext1.preload = 'auto'; 
-    hoverSounddescriptiontext3.preload = 'auto'; 
-    hoverSoundcheck1.preload = 'auto'; 
-    hoverSoundtypingText.preload = 'auto'; 
-
-    // 尝试播放音频，以确保它们被加载到缓存中
-    leftClickSound.load();
-    rightClickSound.load();
-    hoverSoundlogoDiv.load(); 
-    hoverSoundavatar.load(); 
-    hoverSoundfirst.load(); 
-    hoverSoundclock.load(); 
-    hoverSounddescriptiontext1.load(); 
-    hoverSounddescriptiontext3.load(); 
-    hoverSoundcheck1.load(); 
-    hoverSoundtypingText.load(); 
+    leftClickSound.preload = 'none';
+    rightClickSound.preload = 'none';
+    hoverSoundlogoDiv.preload = 'none';
+    hoverSoundavatar.preload = 'none';
+    hoverSoundfirst.preload = 'none';
+    hoverSoundclock.preload = 'none';
+    hoverSounddescriptiontext1.preload = 'none';
+    hoverSounddescriptiontext3.preload = 'none';
+    hoverSoundcheck1.preload = 'none';
+    hoverSoundtypingText.preload = 'none';
 
     // 鼠标点击音效函数
     function playSound(audioObject) {
@@ -147,11 +135,11 @@ document.addEventListener('DOMContentLoaded', function() {
 // 元素音效
 // 网址过渡音
 var websiteHoverSound = new Audio('../assets/sound/缓慢1.mp3');
-websiteHoverSound.preload = 'auto';
+websiteHoverSound.preload = 'none';
 
 // 广告位音
 var adHoverSound = new Audio('../assets/sound/滴滴.mp3');
-adHoverSound.preload = 'auto';
+adHoverSound.preload = 'none';
 
 function playSound(audioObject) {
     // 重置音频到开始并播放
@@ -183,7 +171,7 @@ addSoundToElements(adElementsSelectors, adHoverSound);
 
 // home配置文档文字音
 var hoverSoundescriptiontext2 = new Audio('../assets/sound/滴滴.mp3'); // 请替换为您的音效文件路径
-hoverSoundescriptiontext2.preload = 'auto';
+hoverSoundescriptiontext2.preload = 'none';
 var escriptiontext2 = document.getElementById('descriptiontext2');
 if (escriptiontext2) {
     escriptiontext2.addEventListener('mouseenter', function() {
@@ -216,7 +204,7 @@ var floatingTextSoundPath = '../assets/sound/jump.mp3';
 
 // 创建floating-text元素的音效对象
 var floatingTextHoverSound = new Audio(floatingTextSoundPath);
-floatingTextHoverSound.preload = 'auto';
+floatingTextHoverSound.preload = 'none';
 
 // 创建播放音效的函数
 function playSound(audioObject) {
@@ -283,7 +271,7 @@ function playLoadSound() {
     // 选择第一个音效
     var randomSoundFile = shuffledSoundFiles[0];
     var pageLoadSound = new Audio(randomSoundFile);
-    pageLoadSound.preload = 'auto';
+    pageLoadSound.preload = 'none';
 
     pageLoadSound.currentTime = 0; // 重置音频到开始
     pageLoadSound.play().then(function() {

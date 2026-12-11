@@ -155,11 +155,29 @@ function closeAd() {
   document.body.removeChild(adContainer); // 从DOM中移除广告容器
 }
 
-// 延迟2.5秒后立即弹出广告
-setTimeout(changeAd, 2500);
+// 延迟5秒后立即弹出广告
+var firstAdTimer = setTimeout(changeAd, 5000);
+
+// 广告图片进入视口后再加载，减少初始网络请求
+var adObserver;
+if ('IntersectionObserver' in window) {
+  adObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        clearTimeout(firstAdTimer);
+        changeAd();
+        adObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.2 });
+  adObserver.observe(adContainer);
+}
 
 // 定时器，每隔8秒更换图片、链接和文字说明
-setInterval(changeAd, 8000);
+var adInterval = setInterval(changeAd, 8000);
 
 // 绑定关闭按钮的点击事件
-closeButton.addEventListener("click", closeAd);
+closeButton.addEventListener("click", function() {
+  clearInterval(adInterval);
+  closeAd();
+});
