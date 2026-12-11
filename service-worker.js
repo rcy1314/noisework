@@ -1,4 +1,4 @@
-const VERSION = 'nw-sw-v7';
+const VERSION = 'nw-sw-v9';
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -13,7 +13,6 @@ const STATIC_ASSETS = [
   '/js/loading.js',
   '/css/loading.css',
   '/css/expand-card.css',
-  '/js/comments.js',
   '/css/waline.css',
   '/js/sound.js',
   '/js/AD.js',
@@ -70,13 +69,16 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   if (isHtml(request)) {
-    // Network-first for HTML
+    // Return the cached shell immediately, then refresh it for the next visit.
     event.respondWith(
-      fetch(request).then((resp) => {
-        const copy = resp.clone();
-        caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-        return resp;
-      }).catch(() => caches.match(request))
+      caches.match(request).then((cached) => {
+        const refresh = fetch(request).then((resp) => {
+          const copy = resp.clone();
+          caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+          return resp;
+        }).catch(() => cached);
+        return cached || refresh;
+      })
     );
     return;
   }

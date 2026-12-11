@@ -39,24 +39,6 @@
     box-shadow: 2px 2px 8px rgba(0,0,0,0.3); 
     z-index: 99; 
 }
-.comments-status {
-    padding: 20px;
-    color: #d6d6d6;
-    text-align: center;
-    line-height: 1.7;
-}
-.comments-status button {
-    margin-left: 12px;
-    padding: 5px 12px;
-    border: 1px solid #737373;
-    border-radius: 6px;
-    background: #333;
-    color: #fff;
-}
-.comments-status button:focus-visible {
-    outline: 2px solid #a8d5c2;
-    outline-offset: 3px;
-}
 /* 确保#waline元素在.romment内部居中 */
 #waline {
     margin: auto; 

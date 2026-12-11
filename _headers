@@ -19,8 +19,5 @@
 /js/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/js/vendor/waline-3.16.3.js
-  Cache-Control: public, max-age=31536000, immutable
-
 /service-worker.js
   Cache-Control: no-cache

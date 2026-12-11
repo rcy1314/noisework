@@ -656,10 +656,6 @@
                     <div class="work">
                         <h2 class="chtitle"><span>留言</span>评论</span></h2>
                         <div class="rommentindex">
-                            <div id="comments-status" class="comments-status" role="status" aria-live="polite">
-                                <span id="comments-status-text">滚动到这里即可加载留言。</span>
-                                <button id="comments-retry" type="button">加载留言</button>
-                            </div>
                             <div id="waline"></div>
                         </div>
                         <div class="menu-box">
@@ -817,7 +813,25 @@
         });
     </script>
     <!-- 引入评论 -->		
-    <script src="js/comments.js" defer></script>
+    <script type="module" async>
+        import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+        init({
+            el: '#waline',
+            reaction: false,
+            serverURL: 'https://ment.noisework.cn',
+            path: '/',
+            meta: ['nick', 'mail', 'link'],
+            requiredMeta: ['mail', 'nick'],
+            pageview: true,
+            search: false,
+            wordLimit: 200,
+            pageSize: 5,
+            avatar: 'monsterid',
+            imageUploader: false,
+            noCopyright: true,
+            subscribe: false
+        });
+    </script>
     <!--聊天室-->  
     <script>
         window['CboxReady'] = function (Cbox) {
